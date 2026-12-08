@@ -269,6 +269,22 @@ const definirDisponibilidade = (disponivel) =>
   api('/profissionais/me/disponibilidade', { metodo: 'PATCH', corpo: { disponivel }, autenticada: true });
 const desativarMeuPerfil = () => api('/profissionais/me', { metodo: 'DELETE', autenticada: true });
 
+const listarTiposServico = () => api('/tipos-servico');
+const listarUnidades = () => api('/unidades');
+const criarUnidade = (corpo) => api('/unidades', { metodo: 'POST', corpo, autenticada: true });
+const atualizarUnidade = (id, corpo) => api(`/unidades/${id}`, { metodo: 'PUT', corpo, autenticada: true });
+const excluirUnidade = (id) => api(`/unidades/${id}`, { metodo: 'DELETE', autenticada: true });
+
+document.addEventListener('DOMContentLoaded', () => {
+  const usuaria = usuariaLogada();
+  if (usuaria && usuaria.role === 'ADMIN') {
+    document.querySelectorAll('.nav__cta[href="login.html"]').forEach((link) => {
+      link.href = 'admin.html';
+      link.textContent = 'Painel admin';
+    });
+  }
+});
+
 // Painel: exige sessão e carrega o perfil da voluntária antes de executar o script da página.
 async function iniciarPainel(src) {
   if (!BACKEND_CONECTADO || MODO_TESTE) {
@@ -281,6 +297,10 @@ async function iniciarPainel(src) {
   }
   if (usuariaLogada().role === 'USER') {
     window.location.replace('meu-apoio.html');
+    return;
+  }
+  if (usuariaLogada().role === 'ADMIN') {
+    window.location.replace('admin.html');
     return;
   }
   try {
