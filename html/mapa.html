@@ -78,6 +78,16 @@
                 Minha localização
               </button>
             </div>
+            <div class="map-route-btns">
+              <button type="button" class="map-nearest-btn js-route-nearest">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 19-9-9 19-2-8-8-2z"/></svg>
+                Rota até o mais próximo
+              </button>
+              <button type="button" class="map-pick-btn js-pick-origin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                Marcar origem no mapa
+              </button>
+            </div>
             <p class="map-locate__status js-locate-status" aria-live="polite"></p>
 
             <div class="map-filters" role="group" aria-label="Filtrar por tipo de posto">
@@ -94,12 +104,29 @@
 
           <p class="map-panel__note">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8.5a2 2 0 0 1 4 0V10"/></svg>
-            Sua localização fica só no seu aparelho. Ela não é enviada nem salva.
+            Sua localização não é salva no Elas por Elas; ao traçar uma rota, as coordenadas são usadas apenas para calcular o trajeto.
           </p>
         </aside>
 
         <div class="map-view">
           <div id="mapa" class="map-canvas" role="region" aria-label="Mapa dos postos de apoio"></div>
+
+          <section class="map-route js-route-card" aria-label="Resumo da rota" aria-live="polite" hidden>
+            <div class="map-route__head">
+              <span class="map-route__badge js-route-badge">Rota no mapa</span>
+              <button type="button" class="map-route__close js-route-clear" aria-label="Limpar rota">×</button>
+            </div>
+            <strong class="map-route__name js-route-name"></strong>
+            <p class="map-route__metrics js-route-metrics"></p>
+            <div class="map-route__controls">
+              <div class="map-route__modes" role="group" aria-label="Modo de deslocamento">
+                <button type="button" class="map-route__mode is-active" data-modo="driving" aria-pressed="true">Carro</button>
+                <button type="button" class="map-route__mode" data-modo="foot" aria-pressed="false">A pé</button>
+              </div>
+              <a href="#" target="_blank" rel="noopener" class="map-route__gmaps js-route-gmaps">Abrir no Google Maps</a>
+            </div>
+          </section>
+
           <div class="map-legend js-legend" aria-label="Legenda"></div>
           <p class="map-demo">Protótipo: postos com <strong>dados de exemplo fictícios</strong>.</p>
         </div>

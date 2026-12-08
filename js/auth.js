@@ -114,6 +114,7 @@ const voltarSolicitado = () => {
 function destinoAposAcesso(form, auth, modo) {
   const voltar = modo === '/cadastro' ? null : voltarSolicitado();
   if (voltar) return voltar;
+  if (auth.usuaria.role === 'ADMIN') return 'admin.html';
   if (auth.usuaria.role === 'USER') return 'meu-apoio.html';
   return form.dataset.redirect || 'painel.html';
 }
