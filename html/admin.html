@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel administrativo | Elas por Elas</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Quicksand:wght@400;500;600;700&family=Ubuntu:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="pn-body">
+
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="header">
+    <div class="container header__inner">
+      <a href="admin.html" class="logo" aria-label="Elas por Elas, painel administrativo">Elas por Elas</a>
+      <div class="pn-user">
+        <span class="auth__tag pn-user__tag">Administração</span>
+        <span class="pn-user__avatar js-admin-initials" aria-hidden="true">AD</span>
+        <span class="pn-user__name">Olá, <strong class="js-admin-name">Admin</strong></span>
+        <a href="mapa.html" class="nav__link adm-head-link">Ver mapa</a>
+        <a href="index.html" class="pn-user__logout js-logout">Sair</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo" class="pn">
+    <div class="container pn__layout">
+
+      <nav class="pn-nav" aria-label="Menu administrativo">
+        <a href="#pontos" class="pn-nav__link" data-tab="pontos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          Pontos de apoio
+          <span class="pn-nav__badge js-adm-count"></span>
+        </a>
+        <a href="#cadastrar" class="pn-nav__link" data-tab="cadastrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+          Cadastrar ponto
+        </a>
+        <a href="mapa.html" class="pn-nav__link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          Abrir mapa público
+        </a>
+      </nav>
+
+      <div class="pn__content">
+        <div class="adm-notice js-adm-notice" role="alert" hidden></div>
+
+        <section class="pn-tab" id="tab-pontos" aria-labelledby="t-pontos">
+          <div class="adm-head">
+            <div>
+              <h1 id="t-pontos" class="pn__title">Pontos de apoio</h1>
+              <p class="pn__lead">Gerencie delegacias, centros de referência, defensorias e demais serviços exibidos na busca e no mapa.</p>
+            </div>
+            <a href="#cadastrar" class="btn btn--coral js-novo-ponto">+ Novo ponto de apoio</a>
+          </div>
+
+          <div class="adm-stats">
+            <article class="pn-card adm-stat">
+              <span class="adm-stat__label">Total cadastrados</span>
+              <strong class="adm-stat__value js-stat-total">0</strong>
+            </article>
+            <article class="pn-card adm-stat">
+              <span class="adm-stat__label">Visíveis no mapa</span>
+              <strong class="adm-stat__value js-stat-mapa">0</strong>
+            </article>
+            <article class="pn-card adm-stat">
+              <span class="adm-stat__label">Municípios</span>
+              <strong class="adm-stat__value js-stat-cidades">0</strong>
+            </article>
+          </div>
+
+          <div class="adm-toolbar">
+            <div class="map-search adm-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <label class="sr-only" for="adm-busca">Filtrar pontos de apoio</label>
+              <input type="search" id="adm-busca" placeholder="Pesquisar por nome, bairro ou município" autocomplete="off">
+            </div>
+            <label class="sr-only" for="adm-cat-filtro">Filtrar por categoria</label>
+            <select id="adm-cat-filtro" class="map-select adm-select">
+              <option value="">Todas as categorias</option>
+            </select>
+          </div>
+
+          <ul class="adm-list js-adm-list" aria-live="polite">
+            <li class="pn-empty">Carregando pontos de apoio…</li>
+          </ul>
+        </section>
+
+        <section class="pn-tab" id="tab-cadastrar" aria-labelledby="t-cadastrar" hidden>
+          <div class="adm-head">
+            <div>
+              <h1 id="t-cadastrar" class="pn__title js-form-titulo">Cadastrar ponto de apoio</h1>
+              <p class="pn__lead">Preencha os dados da unidade. Informando latitude e longitude (ou clicando no mapa), o ponto já aparece em Postos próximos.</p>
+            </div>
+            <button type="button" class="btn btn--outline js-cancelar-edicao" hidden>Cancelar edição</button>
+          </div>
+
+          <form class="pn-form js-unidade-form" novalidate>
+            <input type="hidden" id="u-id" name="id">
+
+            <fieldset class="pn-fieldset">
+              <legend>Identificação</legend>
+
+              <div class="field">
+                <label class="field__label" for="u-nome">Nome do ponto de apoio</label>
+                <input class="field__input" type="text" id="u-nome" name="nome" maxlength="255"
+                       placeholder="Ex.: Centro de Referência da Mulher" required aria-describedby="u-nome-erro">
+                <p class="field__error" id="u-nome-erro" aria-live="polite"></p>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="u-categoria">Categoria no mapa</label>
+                  <select class="field__input" id="u-categoria" name="categoria" required aria-describedby="u-categoria-erro">
+                    <option value="">Selecione</option>
+                  </select>
+                  <p class="field__error" id="u-categoria-erro" aria-live="polite"></p>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="u-horario">Horário de funcionamento</label>
+                  <input class="field__input" type="text" id="u-horario" name="horarioFuncionamento" maxlength="100"
+                         placeholder="Ex.: Seg a sex, 8h às 17h ou 24 horas">
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="u-descricao">Descrição</label>
+                <textarea class="field__input pn-textarea" id="u-descricao" name="descricao" rows="3"
+                          placeholder="Descreva brevemente o acolhimento e os serviços oferecidos nesta unidade."></textarea>
+              </div>
+            </fieldset>
+
+            <fieldset class="pn-fieldset">
+              <legend>Endereço e contato</legend>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="u-cidade">Município</label>
+                  <input class="field__input" type="text" id="u-cidade" name="cidade" maxlength="100"
+                         list="adm-lista-cidades" placeholder="Ex.: Recife" required aria-describedby="u-cidade-erro">
+                  <datalist id="adm-lista-cidades"></datalist>
+                  <p class="field__error" id="u-cidade-erro" aria-live="polite"></p>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="u-bairro">Bairro</label>
+                  <input class="field__input" type="text" id="u-bairro" name="bairro" maxlength="100"
+                         list="adm-lista-bairros" placeholder="Ex.: Boa Vista">
+                  <datalist id="adm-lista-bairros"></datalist>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="u-endereco">Endereço completo</label>
+                <input class="field__input" type="text" id="u-endereco" name="endereco" maxlength="255"
+                       placeholder="Ex.: Rua Bernardo Guimarães, 470">
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label class="field__label" for="u-telefone">Telefone</label>
+                  <input class="field__input" type="tel" id="u-telefone" name="telefone" maxlength="40"
+                         inputmode="tel" placeholder="(81) 3000-0000">
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="u-site">Site oficial <span class="field__optional">(opcional)</span></label>
+                  <input class="field__input" type="url" id="u-site" name="site" maxlength="500"
+                         placeholder="https://...">
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="pn-fieldset">
+              <legend>Atendimento e serviços</legend>
+
+              <p class="field__label">Formas de atendimento</p>
+              <div class="fs-chips js-adm-modes"></div>
+
+              <p class="field__label">Tipos de serviço oferecidos</p>
+              <div class="pn-checks js-adm-services"></div>
+            </fieldset>
+
+            <fieldset class="pn-fieldset">
+              <legend>Localização no mapa</legend>
+              <p class="field__hint adm-map-hint">Clique no mapa (ou arraste o marcador) para preencher latitude e longitude automaticamente. Unidades sem coordenadas aparecem na busca, mas não no mapa.</p>
+
+              <div id="adm-mapa-picker" class="adm-map-picker" role="region" aria-label="Selecionar localização do ponto de apoio no mapa"></div>
+
+              <div class="field-row adm-coords-row">
+                <div class="field">
+                  <label class="field__label" for="u-lat">Latitude</label>
+                  <input class="field__input" type="number" step="any" min="-90" max="90" id="u-lat" name="latitude"
+                         placeholder="Ex.: -8.059700" aria-describedby="u-coords-erro">
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="u-lng">Longitude</label>
+                  <input class="field__input" type="number" step="any" min="-180" max="180" id="u-lng" name="longitude"
+                         placeholder="Ex.: -34.889300" aria-describedby="u-coords-erro">
+                </div>
+
+                <button type="button" class="btn btn--outline adm-clear-pin js-limpar-pin">Limpar pin</button>
+              </div>
+              <p class="field__error" id="u-coords-erro" aria-live="polite"></p>
+            </fieldset>
+
+            <div class="pn-form__actions adm-form-actions">
+              <button type="submit" class="btn btn--coral js-submit-unidade">Cadastrar ponto de apoio</button>
+              <p class="pn-saved js-adm-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <dialog class="vol-dialog js-dialog" aria-labelledby="dlg-title">
+    <div class="vol-dialog__inner js-dialog-body"></div>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/animacoes.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../js/dados-exemplo.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>
