@@ -22,6 +22,9 @@ function validarCampo(input) {
   if (input.name === 'nome' && valor.length < 3) {
     return 'Digite seu nome completo.';
   }
+  if (input.name === 'token' && valor.length < 16) {
+    return 'Informe o código completo recebido por e-mail.';
+  }
   if (input.type === 'tel' && valor.replace(/\D/g, '').length < 10) {
     return 'Digite o telefone com DDD.';
   }
@@ -53,6 +56,16 @@ document.querySelectorAll('input[type="tel"]').forEach((input) => {
     input.value = v;
   });
 });
+
+// Pré-preenche o token vindo do link de redefinição (?token=...)
+const tokenUrl = new URLSearchParams(location.search).get('token');
+const inputToken = document.getElementById('token');
+if (inputToken && tokenUrl) {
+  inputToken.value = tokenUrl.trim();
+  const url = new URL(location.href);
+  url.searchParams.delete('token');
+  history.replaceState(history.state, '', url);
+}
 
 document.querySelectorAll('.js-auth-form').forEach((form) => {
   const campos = form.querySelectorAll('.field__input');
@@ -105,6 +118,8 @@ function dadosDoFormulario(form) {
 
 const MODO_LOGIN = '/login';
 const MODO_CADASTRO_USUARIA = '/cadastro-usuaria';
+const MODO_RECUPERAR_SENHA = '/recuperar-senha';
+const MODO_REDEFINIR_SENHA = '/redefinir-senha';
 
 const voltarSolicitado = () => {
   const voltar = new URLSearchParams(location.search).get('voltar');
@@ -114,6 +129,7 @@ const voltarSolicitado = () => {
 function destinoAposAcesso(form, auth, modo) {
   const voltar = modo === '/cadastro' ? null : voltarSolicitado();
   if (voltar) return voltar;
+  if (auth.usuaria.role === 'ADMIN') return 'admin.html';
   if (auth.usuaria.role === 'USER') return 'meu-apoio.html';
   return form.dataset.redirect || 'painel.html';
 }
@@ -133,6 +149,12 @@ function chamarApi(modo, dados) {
       },
     });
   }
+  if (modo === MODO_RECUPERAR_SENHA) {
+    return solicitarRecuperacaoSenha(dados.email.trim());
+  }
+  if (modo === MODO_REDEFINIR_SENHA) {
+    return redefinirSenha(dados.token.trim(), dados.novaSenha);
+  }
   return api('/auth/cadastro-voluntaria', {
     metodo: 'POST',
     corpo: {
@@ -150,6 +172,35 @@ async function enviarFormulario(form, status) {
   const botao = form.querySelector('button[type="submit"]');
   const modo = form.getAttribute('action');
   botao.disabled = true;
+
+  if (modo === MODO_RECUPERAR_SENHA) {
+    status.textContent = 'Enviando solicitação…';
+    try {
+      const resposta = await chamarApi(modo, dadosDoFormulario(form));
+      status.textContent = (resposta && resposta.mensagem)
+        || 'Se existir uma conta com este e-mail, enviaremos as instruções de recuperação.';
+    } catch (erro) {
+      status.textContent = erro.message;
+    } finally {
+      botao.disabled = false;
+    }
+    return;
+  }
+
+  if (modo === MODO_REDEFINIR_SENHA) {
+    status.textContent = 'Salvando nova senha…';
+    try {
+      const resposta = await chamarApi(modo, dadosDoFormulario(form));
+      status.textContent = `${(resposta && resposta.mensagem) || 'Senha redefinida com sucesso.'} Redirecionando para o login…`;
+      form.reset();
+      setTimeout(() => { window.location.href = 'login.html?redefinida=1'; }, 1200);
+    } catch (erro) {
+      status.textContent = erro.message;
+      botao.disabled = false;
+    }
+    return;
+  }
+
   status.textContent = modo === MODO_LOGIN ? 'Entrando…' : 'Criando sua conta…';
 
   try {
@@ -160,6 +211,12 @@ async function enviarFormulario(form, status) {
     status.textContent = erro.status === 401 ? 'E-mail ou senha incorretos.' : erro.message;
     botao.disabled = false;
   }
+}
+
+// Exibe aviso quando a usuária volta de uma redefinição de senha bem-sucedida
+if (new URLSearchParams(location.search).get('redefinida') === '1') {
+  const statusLogin = document.querySelector('.auth__status');
+  if (statusLogin) statusLogin.textContent = 'Senha redefinida com sucesso! Entre com sua nova senha.';
 }
 
 document.querySelectorAll('select[data-municipios]').forEach((select) => {

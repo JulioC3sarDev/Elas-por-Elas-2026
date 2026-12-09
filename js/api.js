@@ -269,6 +269,69 @@ const definirDisponibilidade = (disponivel) =>
   api('/profissionais/me/disponibilidade', { metodo: 'PATCH', corpo: { disponivel }, autenticada: true });
 const desativarMeuPerfil = () => api('/profissionais/me', { metodo: 'DELETE', autenticada: true });
 
+const listarTiposServico = () => api('/tipos-servico');
+const listarUnidades = () => api('/unidades');
+const criarUnidade = (corpo) => api('/unidades', { metodo: 'POST', corpo, autenticada: true });
+const atualizarUnidade = (id, corpo) => api(`/unidades/${id}`, { metodo: 'PUT', corpo, autenticada: true });
+const excluirUnidade = (id) => api(`/unidades/${id}`, { metodo: 'DELETE', autenticada: true });
+
+// Recuperação/troca de senha e renovação de sessão
+const solicitarRecuperacaoSenha = (email) =>
+  api('/auth/recuperar-senha', { metodo: 'POST', corpo: { email } });
+const redefinirSenha = (token, novaSenha) =>
+  api('/auth/redefinir-senha', { metodo: 'POST', corpo: { token, novaSenha } });
+const alterarSenhaConta = (senhaAtual, novaSenha) =>
+  api('/auth/alterar-senha', { metodo: 'POST', corpo: { senhaAtual, novaSenha }, autenticada: true });
+const renovarSessao = () => api('/auth/refresh', { metodo: 'POST', autenticada: true });
+
+// Rodas de conversa e moderação
+const listarRodasApi = () => api('/rodas');
+const publicarMensagemRodaApi = (slug, apelido, texto) =>
+  api(`/rodas/${encodeURIComponent(slug)}/mensagens`, { metodo: 'POST', corpo: { apelido, texto } });
+const apoiarMensagemRodaApi = (id) =>
+  api(`/rodas/mensagens/${encodeURIComponent(id)}/apoiar`, { metodo: 'POST' });
+const denunciarMensagemRodaApi = (id, motivo) =>
+  api(`/rodas/mensagens/${encodeURIComponent(id)}/denunciar`, { metodo: 'POST', corpo: { motivo } });
+const carregarPainelModeracaoApi = () =>
+  api('/rodas/moderacao', { autenticada: true });
+const decidirDenunciaRodaApi = (id, decisao) =>
+  api(`/rodas/moderacao/denuncias/${encodeURIComponent(id)}/decisao`, {
+    metodo: 'POST',
+    corpo: { decisao },
+    autenticada: true,
+  });
+const marcarRiscoAcompanhadoApi = (mensagemId) =>
+  api(`/rodas/moderacao/alertas/${encodeURIComponent(mensagemId)}/acompanhado`, {
+    metodo: 'POST',
+    autenticada: true,
+  });
+const removerMensagemModeracaoApi = (mensagemId) =>
+  api(`/rodas/moderacao/mensagens/${encodeURIComponent(mensagemId)}`, {
+    metodo: 'DELETE',
+    autenticada: true,
+  });
+const responderComoModeracaoApi = (slug, texto) =>
+  api(`/rodas/${encodeURIComponent(slug)}/moderacao/responder`, {
+    metodo: 'POST',
+    corpo: { texto },
+    autenticada: true,
+  });
+const alternarTurnoModeracaoApi = (turnoId) =>
+  api(`/rodas/moderacao/turnos/${encodeURIComponent(turnoId)}/alternar`, {
+    metodo: 'POST',
+    autenticada: true,
+  });
+
+document.addEventListener('DOMContentLoaded', () => {
+  const usuaria = usuariaLogada();
+  if (usuaria && usuaria.role === 'ADMIN') {
+    document.querySelectorAll('.nav__cta[href="login.html"]').forEach((link) => {
+      link.href = 'admin.html';
+      link.textContent = 'Painel admin';
+    });
+  }
+});
+
 // Painel: exige sessão e carrega o perfil da voluntária antes de executar o script da página.
 async function iniciarPainel(src) {
   if (!BACKEND_CONECTADO || MODO_TESTE) {
@@ -281,6 +344,10 @@ async function iniciarPainel(src) {
   }
   if (usuariaLogada().role === 'USER') {
     window.location.replace('meu-apoio.html');
+    return;
+  }
+  if (usuariaLogada().role === 'ADMIN') {
+    window.location.replace('admin.html');
     return;
   }
   try {

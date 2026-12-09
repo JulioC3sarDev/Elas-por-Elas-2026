@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recuperar senha | Elas por Elas</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Quicksand:wght@400;500;600;700&family=Ubuntu:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="header">
+    <div class="container header__inner">
+      <a href="index.html" class="logo" aria-label="Elas por Elas, página inicial">Elas por Elas</a>
+
+      <button class="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="menu" class="nav" aria-label="Menu principal">
+        <a href="quem-somos.html" class="nav__link">Quem Somos</a>
+        <a href="login.html" class="btn btn--outline nav__cta">Entrar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="auth">
+      <div class="container">
+        <div class="auth__card">
+
+          <span class="auth__tag">Recuperação</span>
+          <h1 class="auth__title">Esqueceu a senha?</h1>
+          <p class="auth__subtitle">
+            Informe o e-mail da sua conta. Se ele estiver cadastrado, enviaremos um link de uso único
+            para você definir uma nova senha com segurança.
+          </p>
+
+          <form class="auth__form js-auth-form" action="/recuperar-senha" method="post" novalidate>
+            <div class="field">
+              <label class="field__label" for="email">E-mail cadastrado</label>
+              <input class="field__input" type="email" id="email" name="email"
+                     autocomplete="email" placeholder="seu@email.com" required
+                     aria-describedby="email-erro">
+              <p class="field__error" id="email-erro" aria-live="polite"></p>
+            </div>
+
+            <div class="auth__actions">
+              <button type="submit" class="btn btn--coral">Enviar link de redefinição</button>
+              <a href="login.html" class="btn btn--ghost">Voltar para o login</a>
+            </div>
+
+            <p class="auth__switch">Já recebeu o código ou link? <a href="redefinir-senha.html">Redefinir senha agora</a></p>
+
+            <p class="auth__status" role="status" aria-live="polite"></p>
+          </form>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/animacoes.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/dados-exemplo.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+</body>
+</html>

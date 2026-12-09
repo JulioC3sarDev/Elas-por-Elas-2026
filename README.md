@@ -1,36 +1,32 @@
-# Elas por Elas
+# Elas por Elas — Front-End Web
 
-## Como testar
+Aplicação web (HTML5, CSS3 e JavaScript vanilla) da rede de apoio **Elas por Elas**.
 
-1. Abra a pasta no **VS Code**.
-2. Instale a extensão **Live Server** (Ritwick Dey).
-3. Clique com o botão direito no `index.html` e escolha **Open with Live Server**.
+## Como testar localmente
 
-## Integração com o back-end
+1. Suba o PostgreSQL e a API (`Elas-por-Elas-Back`) na porta `8080`.
+2. Sirva esta pasta em `http://127.0.0.1:5500` (via Live Server do VS Code ou `python3 -m http.server 5500 --bind 127.0.0.1`).
+3. Abra `http://127.0.0.1:5500/index.html`.
 
-Com `BACKEND_CONECTADO = true` e `API_URL` em `js/config.js`, o site usa a API (`../elas-por-elas`):
+## Configuração de ambiente da API (`js/config.js`)
 
-1. Suba o banco e a API conforme o README do back-end (porta `8080`).
-2. Abra o front com o Live Server na porta `5500` (a API libera essa origem via CORS; para outra, ajuste `CORS_ALLOWED_ORIGINS`).
+A URL da API varia automaticamente por ambiente:
+- **Local (`localhost` / `127.0.0.1`):** `http://localhost:8080/api/v1`
+- **Homologação (`staging` / `homolog`):** `https://staging-api.elasporelas.org.br/api/v1`
+- **Produção (outros domínios):** `https://api.elasporelas.org.br/api/v1`
+- **Override explícito:** via `<meta name="elas-api-url" content="https://...">`, `window.__ELAS_CONFIG__ = { apiUrl: '...' }`.
 
-Conectado à API: busca, mapa e voluntárias (`GET /unidades`, `GET /profissionais`), login, cadastro de voluntária e de usuária comum, **Meu apoio** e o painel (perfil, pausa e exclusão do perfil). A sessão (JWT) fica em `sessionStorage`, então a saída rápida também encerra o acesso.
+## Fluxos conectados à API (`BACKEND_CONECTADO = true`, `MODO_TESTE = false`)
 
-### Usuária comum e Meu apoio
+- **Busca, mapa OSRM e voluntárias:** `GET /unidades`, `GET /profissionais`, rotas de carro/a pé com origem manual.
+- **Autenticação e contas:** cadastro de usuária (`USER`), cadastro de voluntária (`VOLUNTARIA`), login com redirecionamento por perfil (`USER` → `meu-apoio.html`, `VOLUNTARIA` → `painel.html`, `ADMIN` → `admin.html`), recuperação e redefinição de senha (`html/esqueci-senha.html` e `html/redefinir-senha.html`) e troca de senha autenticada no painel.
+- **Meu apoio:** listagem, salvamento e remoção de favoritos (`GET/POST/DELETE /meu-apoio`).
+- **Painel da voluntária:** edição de perfil, pausa/reativação, desativação de conta, **Rodas ao vivo**, **Fila de denúncias**, **Alertas de risco** e **Escala semanal de turnos** (`/rodas/moderacao/*`).
+- **Roda de conversa (`html/chat.html`):** salas, envio de mensagens com filtro anti-PII, detecção `190`/`188`, reações, denúncias e atualização periódica via API.
+- **Painel administrativo (`html/admin.html`):** gestão de pontos de apoio com Map Picker.
 
-- `html/cadastro-usuaria.html` cria a conta (`POST /auth/cadastro`, papel `USER`); nome, e-mail e senha são obrigatórios, o município é opcional.
-- Com a conta, os cards da busca, do mapa e das voluntárias mostram **Salvar em Meu apoio** (`POST`/`DELETE /meu-apoio`). Sem login, o botão leva ao login e volta para a mesma página.
-- `html/meu-apoio.html` lista e remove o que foi salvo. Contas `USER` são enviadas para essa página no lugar do painel da voluntária.
-- Os botões de salvar só aparecem com `BACKEND_CONECTADO = true`.
+A sessão (JWT) fica em `sessionStorage`, então a **Saída rápida** limpa a sessão imediatamente e substitui a página atual.
 
-Continuam simulados: rodas/chat, moderação, materiais e troca de senha.
-Unidades sem latitude/longitude não aparecem no mapa. Voluntárias só aparecem depois de verificadas por um ADMIN.
+## Modo de demonstração
 
-## Modo de teste
-
-Com `BACKEND_CONECTADO = false`, todos os dados exibidos são **fictícios** (`MODO_TESTE = true`). A chave fica em `js/config.js`:
-
-```js
-const MODO_TESTE = true;
-const BACKEND_CONECTADO = false;
-const API_URL = 'http://localhost:8080/api/v1';
-```
+Os dados fictícios (`js/dados-exemplo.js` e `js/rodas-dados.js`) ficam reservados exclusivamente ao modo de demonstração (`MODO_TESTE = true`, `BACKEND_CONECTADO = false` em `js/config.js`).
