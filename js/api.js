@@ -275,6 +275,53 @@ const criarUnidade = (corpo) => api('/unidades', { metodo: 'POST', corpo, autent
 const atualizarUnidade = (id, corpo) => api(`/unidades/${id}`, { metodo: 'PUT', corpo, autenticada: true });
 const excluirUnidade = (id) => api(`/unidades/${id}`, { metodo: 'DELETE', autenticada: true });
 
+// Recuperação/troca de senha e renovação de sessão
+const solicitarRecuperacaoSenha = (email) =>
+  api('/auth/recuperar-senha', { metodo: 'POST', corpo: { email } });
+const redefinirSenha = (token, novaSenha) =>
+  api('/auth/redefinir-senha', { metodo: 'POST', corpo: { token, novaSenha } });
+const alterarSenhaConta = (senhaAtual, novaSenha) =>
+  api('/auth/alterar-senha', { metodo: 'POST', corpo: { senhaAtual, novaSenha }, autenticada: true });
+const renovarSessao = () => api('/auth/refresh', { metodo: 'POST', autenticada: true });
+
+// Rodas de conversa e moderação
+const listarRodasApi = () => api('/rodas');
+const publicarMensagemRodaApi = (slug, apelido, texto) =>
+  api(`/rodas/${encodeURIComponent(slug)}/mensagens`, { metodo: 'POST', corpo: { apelido, texto } });
+const apoiarMensagemRodaApi = (id) =>
+  api(`/rodas/mensagens/${encodeURIComponent(id)}/apoiar`, { metodo: 'POST' });
+const denunciarMensagemRodaApi = (id, motivo) =>
+  api(`/rodas/mensagens/${encodeURIComponent(id)}/denunciar`, { metodo: 'POST', corpo: { motivo } });
+const carregarPainelModeracaoApi = () =>
+  api('/rodas/moderacao', { autenticada: true });
+const decidirDenunciaRodaApi = (id, decisao) =>
+  api(`/rodas/moderacao/denuncias/${encodeURIComponent(id)}/decisao`, {
+    metodo: 'POST',
+    corpo: { decisao },
+    autenticada: true,
+  });
+const marcarRiscoAcompanhadoApi = (mensagemId) =>
+  api(`/rodas/moderacao/alertas/${encodeURIComponent(mensagemId)}/acompanhado`, {
+    metodo: 'POST',
+    autenticada: true,
+  });
+const removerMensagemModeracaoApi = (mensagemId) =>
+  api(`/rodas/moderacao/mensagens/${encodeURIComponent(mensagemId)}`, {
+    metodo: 'DELETE',
+    autenticada: true,
+  });
+const responderComoModeracaoApi = (slug, texto) =>
+  api(`/rodas/${encodeURIComponent(slug)}/moderacao/responder`, {
+    metodo: 'POST',
+    corpo: { texto },
+    autenticada: true,
+  });
+const alternarTurnoModeracaoApi = (turnoId) =>
+  api(`/rodas/moderacao/turnos/${encodeURIComponent(turnoId)}/alternar`, {
+    metodo: 'POST',
+    autenticada: true,
+  });
+
 document.addEventListener('DOMContentLoaded', () => {
   const usuaria = usuariaLogada();
   if (usuaria && usuaria.role === 'ADMIN') {

@@ -213,7 +213,9 @@ function desenharPrevia() {
     </article>`;
 }
 
-const DENUNCIAS = !MODO_TESTE ? [] : [
+const USAR_API_MOD = Boolean(PERFIL_API && BACKEND_CONECTADO && !MODO_TESTE);
+
+let DENUNCIAS = !MODO_TESTE ? [] : [
   { id: 1, roda: 'Acolhimento', apelido: 'Participante 23', hora: '21:48', motivo: 'Pedido de contato pessoal',
     texto: 'Me chama no privado que eu te explico melhor, passa seu número.' },
   { id: 2, roda: 'Mães', apelido: 'Participante 41', hora: '21:30', motivo: 'Julgamento',
@@ -222,19 +224,34 @@ const DENUNCIAS = !MODO_TESTE ? [] : [
     texto: 'Conheçam meu curso para mudar de vida, link na bio!' },
 ];
 
-const ALERTA_RISCO = !MODO_TESTE ? null : {
-  roda: 'Acolhimento', hora: '22:05',
+let ALERTA_RISCO = !MODO_TESTE ? null : {
+  roda: 'Acolhimento', rodaSlug: 'acolhimento', hora: '22:05',
   texto: 'Uma mensagem com sinal de risco à vida recebeu a resposta automática com o 188 (CVV). Acompanhe a conversa com acolhimento.',
 };
 
-const TURNOS = [
-  { dia: 'Segunda', hora: '19h às 21h', vagas: 2, ocupadas: 1, minha: false },
-  { dia: 'Terça', hora: '19h às 21h', vagas: 2, ocupadas: 2, minha: true },
-  { dia: 'Quarta', hora: '12h às 14h', vagas: 2, ocupadas: 0, minha: false },
-  { dia: 'Quinta', hora: '19h às 21h', vagas: 2, ocupadas: 1, minha: false },
-  { dia: 'Sábado', hora: '10h às 12h', vagas: 2, ocupadas: 1, minha: false },
+let TURNOS = [
+  { id: '1', dia: 'Segunda', hora: '19h às 21h', vagas: 2, ocupadas: 1, minha: false },
+  { id: '2', dia: 'Terça', hora: '19h às 21h', vagas: 2, ocupadas: 2, minha: true },
+  { id: '3', dia: 'Quarta', hora: '12h às 14h', vagas: 2, ocupadas: 0, minha: false },
+  { id: '4', dia: 'Quinta', hora: '19h às 21h', vagas: 2, ocupadas: 1, minha: false },
+  { id: '5', dia: 'Sábado', hora: '10h às 12h', vagas: 2, ocupadas: 1, minha: false },
 ];
 if (!MODO_TESTE) TURNOS.forEach((t) => { t.ocupadas = 0; t.minha = false; });
+
+let erroModeracao = '';
+
+const DECISAO_TEXTO = {
+  REMOVER: '✓ Mensagem removida da roda.',
+  BLOQUEAR: '✓ Mensagem removida. A participante ficará 24 horas sem poder enviar mensagens.',
+  MANTER: '✓ Mensagem mantida. A denúncia foi arquivada.',
+};
+
+const horaDeIso = (iso) => {
+  const d = iso ? new Date(iso) : new Date();
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+};
 
 function pendentes() { return DENUNCIAS.filter((d) => !d.decisao).length; }
 
@@ -250,57 +267,147 @@ function desenharModeracao() {
   $('.js-risk').hidden = !ALERTA_RISCO;
   if (ALERTA_RISCO) $('.js-risk').innerHTML = `
     <span class="pn-alert-risk__icon" aria-hidden="true">!</span>
-    <div><strong>Alerta de risco · ${ALERTA_RISCO.roda} · ${ALERTA_RISCO.hora}</strong>
-    <p>${ALERTA_RISCO.texto}</p></div>
-    <a href="#rodas" class="btn btn--dark js-go-risk">Abrir roda</a>`;
+    <div><strong>Alerta de risco · ${escapar(ALERTA_RISCO.roda)} · ${escapar(ALERTA_RISCO.hora)}</strong>
+    <p>${escapar(ALERTA_RISCO.texto)}</p></div>
+    <a href="#rodas" class="btn btn--dark js-go-risk" data-roda="${escapar(ALERTA_RISCO.rodaSlug || 'acolhimento')}">Abrir roda</a>`;
 
-  $('.js-reports').innerHTML = !DENUNCIAS.length
-    ? '<li class="pn-empty">Nenhuma denúncia para revisar. 💜</li>'
-    : DENUNCIAS.map((d) => `
-    <li class="pn-report${d.decisao ? ' is-done' : ''}">
-      <div class="pn-report__head">
-        <span class="pn-report__reason">${escapar(d.motivo)}</span>
-        <span class="pn-report__where">Roda ${escapar(d.roda)} · ${escapar(d.apelido)} · ${d.hora}</span>
-      </div>
-      <blockquote class="pn-report__msg">${escapar(d.texto)}</blockquote>
-      ${d.decisao
-    ? `<p class="pn-report__result">${d.decisao}</p>`
-    : `<div class="pn-report__actions">
-           <button type="button" class="btn btn--coral" data-acao="remover" data-id="${d.id}">Remover mensagem</button>
-           <button type="button" class="btn btn--outline" data-acao="bloquear" data-id="${d.id}">Remover e pausar participante</button>
-           <button type="button" class="pn-report__keep" data-acao="manter" data-id="${d.id}">Manter (não viola os combinados)</button>
-         </div>`}
-    </li>`).join('');
+  if (erroModeracao) {
+    $('.js-reports').innerHTML = `<li class="pn-empty" role="alert">${escapar(erroModeracao)}</li>`;
+  } else {
+    $('.js-reports').innerHTML = !DENUNCIAS.length
+      ? '<li class="pn-empty">Nenhuma denúncia para revisar. 💜</li>'
+      : DENUNCIAS.map((d) => `
+      <li class="pn-report${d.decisao ? ' is-done' : ''}">
+        <div class="pn-report__head">
+          <span class="pn-report__reason">${escapar(d.motivo)}</span>
+          <span class="pn-report__where">Roda ${escapar(d.roda)} · ${escapar(d.apelido)} · ${escapar(d.hora)}</span>
+        </div>
+        <blockquote class="pn-report__msg">${escapar(d.texto)}</blockquote>
+        ${d.decisao
+      ? `<p class="pn-report__result">${escapar(DECISAO_TEXTO[d.decisao] || d.decisao)}</p>`
+      : `<div class="pn-report__actions">
+             <button type="button" class="btn btn--coral" data-acao="REMOVER" data-id="${escapar(d.id)}">Remover mensagem</button>
+             <button type="button" class="btn btn--outline" data-acao="BLOQUEAR" data-id="${escapar(d.id)}">Remover e pausar participante</button>
+             <button type="button" class="pn-report__keep" data-acao="MANTER" data-id="${escapar(d.id)}">Manter (não viola os combinados)</button>
+           </div>`}
+      </li>`).join('');
+  }
 
   $('.js-shifts').innerHTML = TURNOS.map((t, i) => {
     const cheio = t.ocupadas >= t.vagas && !t.minha;
     return `
       <li class="pn-shift${t.minha ? ' is-mine' : ''}">
-        <span class="pn-shift__day">${t.dia}</span>
-        <span class="pn-shift__time">${t.hora}</span>
+        <span class="pn-shift__day">${escapar(t.dia)}</span>
+        <span class="pn-shift__time">${escapar(t.hora)}</span>
         <span class="pn-shift__slots">${t.ocupadas}/${t.vagas} moderadoras</span>
-        <button type="button" class="pn-shift__btn" data-turno="${i}" ${cheio ? 'disabled' : ''}>
+        <button type="button" class="pn-shift__btn" data-turno="${i}" data-turno-id="${escapar(t.id)}" ${cheio ? 'disabled' : ''}>
           ${t.minha ? 'Sair do turno' : cheio ? 'Completo' : 'Assumir turno'}
         </button>
       </li>`;
   }).join('');
 }
 
-$('.js-reports').addEventListener('click', (e) => {
+async function sincronizarModeracaoERodas({ silencioso = false } = {}) {
+  if (!USAR_API_MOD) return;
+  try {
+    const [painel, rodasApi] = await Promise.all([carregarPainelModeracaoApi(), listarRodasApi()]);
+    erroModeracao = '';
+
+    rodasApi.forEach((r) => {
+      RODAS[r.slug] = {
+        nome: r.nome,
+        desc: r.descricao,
+        cor: r.corHex || '#7B4FC4',
+        online: null,
+        mensagens: (r.mensagens || []).map((m) => ({
+          id: m.id,
+          autora: m.autora,
+          mod: Boolean(m.moderacao),
+          texto: m.texto,
+          risco: Boolean(m.sinalRisco),
+          acompanhado: Boolean(m.riscoAcompanhado),
+          hora: horaDeIso(m.criadoEm),
+        })),
+      };
+    });
+
+    const primeiroAlerta = (painel.alertasRisco || [])[0];
+    ALERTA_RISCO = primeiroAlerta ? {
+      mensagemId: primeiroAlerta.mensagemId,
+      roda: primeiroAlerta.rodaNome,
+      rodaSlug: primeiroAlerta.rodaSlug,
+      hora: horaDeIso(primeiroAlerta.criadoEm),
+      texto: primeiroAlerta.texto,
+    } : null;
+
+    DENUNCIAS = (painel.denuncias || []).map((d) => ({
+      id: d.id,
+      mensagemId: d.mensagemId,
+      roda: d.rodaNome,
+      apelido: d.apelido,
+      hora: horaDeIso(d.criadoEm),
+      motivo: d.motivo,
+      texto: d.texto,
+      decisao: d.decisao || null,
+    }));
+
+    TURNOS = (painel.turnos || []).map((t) => ({
+      id: t.id,
+      dia: t.diaSemana,
+      hora: t.horario,
+      vagas: t.vagas,
+      ocupadas: t.ocupadas,
+      minha: Boolean(t.minha),
+    }));
+
+    desenharModeracao();
+    abrirRodaLive(rodaAtual);
+  } catch (erro) {
+    if (erro.status === 401) return;
+    if (!silencioso) {
+      erroModeracao = `Não foi possível carregar os dados de moderação: ${erro.message}`;
+      desenharModeracao();
+      listaMsgsLive.innerHTML = `<li class="pn-empty" role="alert">Não foi possível carregar as rodas ao vivo: ${escapar(erro.message)}</li>`;
+    }
+  }
+}
+
+$('.js-reports').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-acao]');
   if (!b) return;
-  const d = DENUNCIAS.find((x) => x.id === Number(b.dataset.id));
-  d.decisao = {
-    remover: '✓ Mensagem removida da roda.',
-    bloquear: '✓ Mensagem removida. A participante ficará 24 horas sem poder enviar mensagens.',
-    manter: '✓ Mensagem mantida. A denúncia foi arquivada.',
-  }[b.dataset.acao];
+  const id = b.dataset.id;
+  const acao = b.dataset.acao;
+  if (USAR_API_MOD) {
+    b.disabled = true;
+    try {
+      await decidirDenunciaRodaApi(id, acao);
+      await sincronizarModeracaoERodas();
+    } catch (erro) {
+      erroModeracao = `Falha ao registrar decisão: ${erro.message}`;
+      desenharModeracao();
+    }
+    return;
+  }
+  const d = DENUNCIAS.find((x) => String(x.id) === String(id));
+  if (d) d.decisao = acao;
   desenharModeracao();
 });
 
-$('.js-shifts').addEventListener('click', (e) => {
+$('.js-shifts').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-turno]');
   if (!b) return;
+  if (USAR_API_MOD) {
+    b.disabled = true;
+    try {
+      await alternarTurnoModeracaoApi(b.dataset.turnoId);
+      await sincronizarModeracaoERodas();
+    } catch (erro) {
+      b.disabled = false;
+      erroModeracao = `Não foi possível alterar o turno: ${erro.message}`;
+      desenharModeracao();
+    }
+    return;
+  }
   const t = TURNOS[Number(b.dataset.turno)];
   t.minha = !t.minha;
   t.ocupadas += t.minha ? 1 : -1;
@@ -396,14 +503,36 @@ $('.js-materials').addEventListener('click', (e) => {
   abrirJanela(`<h2 id="dlg-title" class="vol-dialog__name">${m.titulo}</h2><div class="pn-guide">${m.conteudo}</div>`);
 });
 
-$('.js-pass-form').addEventListener('submit', (e) => {
+$('.js-pass-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const atual = $('#c-atual').value;
   const nova = $('#c-nova').value;
   const msg = $('.js-pass-msg');
-  if (PERFIL_API) msg.textContent = 'A troca de senha ainda não está disponível.';
-  else if (!$('#c-atual').value) msg.textContent = 'Digite a senha atual.';
-  else if (nova.length < 8 || !/[a-zA-Z]/.test(nova) || !/\d/.test(nova)) msg.textContent = 'A nova senha precisa de 8 caracteres, com letras e números.';
-  else { msg.textContent = 'Senha alterada ✓'; e.target.reset(); }
+  if (!atual) {
+    msg.textContent = 'Digite a senha atual.';
+    return;
+  }
+  if (nova.length < 8 || !/[a-zA-Z]/.test(nova) || !/\d/.test(nova)) {
+    msg.textContent = 'A nova senha precisa de 8 caracteres, com letras e números.';
+    return;
+  }
+  if (PERFIL_API) {
+    const botao = e.target.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    msg.textContent = 'Salvando nova senha…';
+    try {
+      const resp = await alterarSenhaConta(atual, nova);
+      msg.textContent = `${(resp && resp.mensagem) || 'Senha atualizada com sucesso.'} ✓`;
+      e.target.reset();
+    } catch (erro) {
+      msg.textContent = erro.message;
+    } finally {
+      botao.disabled = false;
+    }
+    return;
+  }
+  msg.textContent = 'Senha alterada ✓';
+  e.target.reset();
 });
 
 $('.js-delete').addEventListener('click', () => {
@@ -517,10 +646,27 @@ listaRodas.addEventListener('click', (e) => {
   if (b) abrirRodaLive(b.dataset.roda);
 });
 
-listaMsgsLive.addEventListener('click', (e) => {
+listaMsgsLive.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-acao]');
   if (!b) return;
   const m = RODAS[rodaAtual].mensagens[Number(b.dataset.i)];
+  if (!m) return;
+  if (USAR_API_MOD && m.id) {
+    b.disabled = true;
+    try {
+      if (b.dataset.acao === 'acompanhar') {
+        await marcarRiscoAcompanhadoApi(m.id);
+      } else if (b.dataset.acao === 'remover' || b.dataset.acao === 'pausar') {
+        await removerMensagemModeracaoApi(m.id);
+        if (b.dataset.acao === 'pausar') pausadas.add(m.autora);
+      }
+      await sincronizarModeracaoERodas();
+    } catch (erro) {
+      b.disabled = false;
+      listaMsgsLive.insertAdjacentHTML('afterbegin', `<li class="pn-empty" role="alert">${escapar(erro.message)}</li>`);
+    }
+    return;
+  }
   if (b.dataset.acao === 'remover') m.removida = true;
   if (b.dataset.acao === 'acompanhar') m.acompanhado = true;
   if (b.dataset.acao === 'pausar') {
@@ -546,17 +692,32 @@ campoMod.addEventListener('keydown', (e) => {
   }
 });
 
-$('.js-live-form').addEventListener('submit', (e) => {
+$('.js-live-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const texto = campoMod.value.trim();
   if (!texto) return;
+  if (USAR_API_MOD) {
+    const botao = e.target.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    try {
+      await responderComoModeracaoApi(rodaAtual, texto);
+      campoMod.value = '';
+      await sincronizarModeracaoERodas();
+    } catch (erro) {
+      listaMsgsLive.insertAdjacentHTML('beforeend', `<li class="pn-empty" role="alert">Não foi possível publicar: ${escapar(erro.message)}</li>`);
+    } finally {
+      botao.disabled = false;
+    }
+    return;
+  }
   RODAS[rodaAtual].mensagens.push({ autora: 'Moderação', mod: true, minha: true, texto, hora: horaAgora() });
   campoMod.value = '';
   abrirRodaLive(rodaAtual);
 });
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('.js-go-risk')) abrirRodaLive('acolhimento');
+  const linkRisco = e.target.closest('.js-go-risk');
+  if (linkRisco) abrirRodaLive(linkRisco.dataset.roda || 'acolhimento');
 });
 
 atualizarCabecalho();
@@ -567,3 +728,7 @@ desenharDisponibilidade();
 desenharModeracao();
 abrirRodaLive('acolhimento');
 mostrarAba();
+if (USAR_API_MOD) {
+  sincronizarModeracaoERodas();
+  setInterval(() => sincronizarModeracaoERodas({ silencioso: true }), 6000);
+}
